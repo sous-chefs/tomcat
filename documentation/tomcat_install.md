@@ -56,3 +56,10 @@ tomcat_install 'app' do
   tarball_uri 'file:///tmp/apache-tomcat-9.0.117.tar.gz'
 end
 ```
+
+## Instance options
+
+Use numeric `tomcat_uid` and `tomcat_gid` for managed accounts. Set
+`exclude_root` independently of `exclude_examples`, which supplies its
+default. Set `preserve_archive true` to retain a shared archive on deletion.
+Versions must be three dot-separated integers.

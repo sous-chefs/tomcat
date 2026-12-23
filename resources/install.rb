@@ -1,3 +1,5 @@
+require 'shellwords'
+
 provides :tomcat_install
 unified_mode true
 default_action :install
@@ -5,7 +7,7 @@ default_action :install
 include TomcatCookbook::InstallHelpers
 
 property :instance_name, String, name_property: true
-property :version, String, default: '9.0.117', regex: /^\d+.\d+.\d+$/
+property :version, String, default: '9.0.117', regex: /\A\d+\.\d+\.\d+\z/
 property :version_archive, String, default: lazy { tomcat_archive_name(version) }
 property :install_path, String, default: lazy { default_tomcat_install_path(instance_name, version) }
 property :tarball_base_uri, String, default: 'http://archive.apache.org/dist/tomcat/', desired_state: false
@@ -14,6 +16,10 @@ property :verify_checksum, [true, false], default: true, desired_state: false
 property :dir_mode, String, default: '0750'
 property :exclude_docs, [true, false], default: true, desired_state: false
 property :exclude_examples, [true, false], default: true, desired_state: false
+property :exclude_root, [true, false], default: lazy { exclude_examples }
+property :preserve_archive, [true, false], default: false
+property :tomcat_uid, Integer
+property :tomcat_gid, Integer
 property :exclude_manager, [true, false], default: false, desired_state: false
 property :exclude_hostmanager, [true, false], default: false, desired_state: false
 property :tarball_uri, String, default: lazy { default_tomcat_archive_uri(tarball_base_uri, version, version_archive) }, desired_state: false
@@ -37,12 +43,14 @@ action :install do
 
   group new_resource.tomcat_group do
     action :create
+    gid new_resource.tomcat_gid if new_resource.tomcat_gid
     append true
     only_if { new_resource.create_group }
   end
 
   user new_resource.tomcat_user do
     gid new_resource.tomcat_group
+    uid new_resource.tomcat_uid if new_resource.tomcat_uid
     shell new_resource.tomcat_user_shell
     system true
     action :create
@@ -73,7 +81,7 @@ action :install do
 
   # make sure the instance's user owns the instance install dir
   execute "chown #{new_resource.install_path} as #{new_resource.tomcat_user}" do
-    command "chown -R #{new_resource.tomcat_user}:#{new_resource.tomcat_group} #{new_resource.install_path}"
+    command ['chown', '-R', "#{new_resource.tomcat_user}:#{new_resource.tomcat_group}", new_resource.install_path]
     action :run
     not_if { Etc.getpwuid(::File.stat("#{new_resource.install_path}/LICENSE").uid).name == new_resource.tomcat_user }
   end
@@ -97,6 +105,7 @@ action :delete do
   end
 
   file new_resource.tarball_path do
+    not_if { new_resource.preserve_archive }
     action :delete
   end
 end
@@ -104,9 +113,9 @@ end
 action_class do
   # build the extraction command based on the passed properties
   def extraction_command
-    cmd = "tar -xzf #{new_resource.tarball_path} -C #{new_resource.install_path} --strip-components=1"
+    cmd = "tar -xzf #{Shellwords.escape(new_resource.tarball_path)} -C #{Shellwords.escape(new_resource.install_path)} --strip-components=1"
     cmd << " --exclude='*webapps/examples*'" if new_resource.exclude_examples
-    cmd << " --exclude='*webapps/ROOT*'" if new_resource.exclude_examples
+    cmd << " --exclude='*webapps/ROOT*'" if new_resource.exclude_root
     cmd << " --exclude='*webapps/docs*'" if new_resource.exclude_docs
     cmd << " --exclude='*webapps/manager*'" if new_resource.exclude_manager
     cmd << " --exclude='*webapps/host-manager*'" if new_resource.exclude_hostmanager

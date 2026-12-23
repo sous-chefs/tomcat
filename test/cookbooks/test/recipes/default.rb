@@ -27,5 +27,7 @@ template '/opt/tomcat_default/conf/server.xml' do
 end
 
 tomcat_service 'default' do
+  limit_nofile 8192
+  start_timeout 90
   action [:enable, :start]
 end

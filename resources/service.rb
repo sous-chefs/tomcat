@@ -7,9 +7,14 @@ property :install_path, String
 property :tomcat_user, String, default: lazy { |r| "tomcat_#{r.instance_name}" }
 property :tomcat_group, String, default: lazy { |r| "tomcat_#{r.instance_name}" }
 property :service_name, String, default: lazy { |r| "tomcat_#{r.instance_name}" }
-property :env_vars, Array, default: [
-  { 'CATALINA_PID' => '$CATALINA_BASE/bin/tomcat.pid' },
-]
+property :env_vars, [Array, Hash], default: lazy {
+  [{ 'CATALINA_PID' => ::File.join(install_path || "/opt/tomcat_#{instance_name}", 'bin/tomcat.pid') }]
+}
+property :environment_file, String, regex: %r{\A/[^\r\n]+\z}
+property :restart_policy, String, equal_to: %w(no on-failure always on-success on-abnormal on-abort on-watchdog), default: 'on-failure'
+property :restart_delay, Integer, default: 2, callbacks: { 'must be nonnegative' => proc { |v| v >= 0 } }
+property :start_timeout, Integer, callbacks: { 'must be nonnegative' => proc { |v| v >= 0 } }
+property :limit_nofile, Integer, callbacks: { 'must be positive' => proc(&:positive?) }
 property :service_vars, Array, default: []
 property :unit_content, [Hash, String, nil], default: nil
 
@@ -65,7 +70,7 @@ action_class do
   include ::TomcatCookbook::ServiceHelpers
 
   def unit_name
-    "#{new_resource.service_name}.service"
+    "#{new_resource.service_name.delete_suffix('.service')}.service"
   end
 
   def tomcat_unit_content
@@ -88,11 +93,14 @@ action_class do
       ExecStart: "#{derived_install_path}/bin/catalina.sh start",
       ExecStop: "#{derived_install_path}/bin/catalina.sh stop",
       SuccessExitStatus: '0 143',
-      Restart: 'on-failure',
-      RestartSec: 2,
+      Restart: new_resource.restart_policy,
+      RestartSec: new_resource.restart_delay,
+      EnvironmentFile: new_resource.environment_file,
+      TimeoutStartSec: new_resource.start_timeout,
+      LimitNOFILE: new_resource.limit_nofile,
       User: new_resource.tomcat_user,
       Group: new_resource.tomcat_group,
-    }.merge(service_var_entries)
+    }.compact.merge(service_var_entries)
   end
 
   def environment_entries

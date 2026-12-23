@@ -23,7 +23,7 @@ Manages a Tomcat instance as a systemd service.
 | `tomcat_user` | String | `tomcat_INSTANCE` | User the service runs as. |
 | `tomcat_group` | String | `tomcat_INSTANCE` | Group the service runs as. |
 | `service_name` | String | `tomcat_INSTANCE` | systemd service name without `.service`. |
-| `env_vars` | Array | `CATALINA_PID=$CATALINA_BASE/bin/tomcat.pid` | Environment entries for the unit. |
+| `env_vars` | Array or Hash | `CATALINA_PID=<install_path>/bin/tomcat.pid` | Environment entries for the unit. |
 | `service_vars` | Array | `[]` | Additional systemd `[Service]` directives. |
 | `unit_content` | Hash, String, nil | `nil` | Full custom systemd unit content. |
 
@@ -73,3 +73,11 @@ tomcat_service 'app' do
   )
 end
 ```
+
+## Service policy
+
+Set `environment_file` to an absolute path. Environment keys may be strings
+or symbols. The last value wins. A single `.service` suffix is optional.
+Set `restart_policy` (default `on-failure`), `restart_delay` (default two
+seconds), `start_timeout` in seconds or `limit_nofile` for open descriptors.
+Explicit `service_vars` override these defaults.

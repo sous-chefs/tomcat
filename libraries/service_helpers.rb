@@ -8,11 +8,11 @@ module TomcatCookbook
 
     # make sure catalina base is in the env_var has no matter what
     def envs_with_catalina_base
-      return new_resource.env_vars if new_resource.env_vars.any? { |env_hash| env_hash.key?('CATALINA_BASE') }
-
-      env_vars = new_resource.env_vars.dup
-      env_vars.unshift('CATALINA_BASE' => derived_install_path)
-      env_vars
+      entries = new_resource.env_vars
+      entries = [entries] if entries.is_a?(Hash)
+      vars = { 'CATALINA_BASE' => derived_install_path }
+      entries.each { |entry| vars.merge!(entry.transform_keys(&:to_s)) }
+      [vars]
     end
   end
 end
