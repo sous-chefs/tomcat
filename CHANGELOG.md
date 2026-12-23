@@ -5,6 +5,13 @@ This file is used to list changes made in each version of the tomcat cookbook.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [6.1.0](https://github.com/sous-chefs/tomcat/compare/v6.0.0...v6.1.0) (2026-12-23)
+
+
+### Features
+
+* manage Tomcat installation and service policies ([#442](https://github.com/sous-chefs/tomcat/issues/442)) ([a9c9954](https://github.com/sous-chefs/tomcat/commit/a9c995412b88d21fcd71aa87f3ce226d9ed1b6d3))
+
 ## [6.0.0](https://github.com/sous-chefs/tomcat/compare/v5.0.23...v6.0.0) (2026-05-07)
 
 
