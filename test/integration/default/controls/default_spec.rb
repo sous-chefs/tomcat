@@ -32,6 +32,9 @@ control 'tomcat-service-01' do
   describe file('/etc/systemd/system/tomcat_default.service') do
     it { should exist }
     its('content') { should match(%r{ExecStart=/opt/tomcat_default/bin/catalina.sh start}) }
+    its('content') { should include 'LimitNOFILE=8192' }
+    its('content') { should include 'TimeoutStartSec=90' }
+    its('content') { should include 'CATALINA_PID=/opt/tomcat_default/bin/tomcat.pid' }
     its('content') { should match(/User=tomcat_default/) }
     its('content') { should match(/Group=tomcat_default/) }
   end

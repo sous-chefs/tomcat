@@ -24,7 +24,7 @@ describe 'tomcat_service' do
             Type: 'forking',
             Environment: [
               'CATALINA_BASE=/opt/tomcat_default',
-              'CATALINA_PID=$CATALINA_BASE/bin/tomcat.pid',
+              'CATALINA_PID=/opt/tomcat_default/bin/tomcat.pid',
             ],
             ExecStart: '/opt/tomcat_default/bin/catalina.sh start',
             ExecStop: '/opt/tomcat_default/bin/catalina.sh stop',
